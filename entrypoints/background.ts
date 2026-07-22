@@ -38,20 +38,52 @@ export default defineBackground(() => {
       } else if (msg.kind === "armed") {
         pushArmed(!!msg.armed);
         ship({ t: Date.now(), kind: "cap", line: `swap ${msg.armed ? "ARMED" : "disarmed"}` });
+      } else if (msg.kind === "swapped") {
+        // A frame consumed the swap. Broadcast a disarm to clear any sibling
+        // frames/tabs still holding the (now stale) buffer, and reset panel state.
+        pushArmed(false);
+        browser.tabs.query({ url: "*://*.linkedin.com/*" }).then((tabs) => {
+          for (const t of tabs) if (t.id != null) browser.tabs.sendMessage(t.id, { __liReconDisarm: true }).catch(() => {});
+        });
+        ship({ t: Date.now(), kind: "cap", line: "swap consumed → cleared all armed frames" });
       } else {
         ship({ t: Date.now(), kind: msg.kind || "log", line: msg.line ?? "" });
       }
       return;
     }
-    // side panel arms/disarms the live body-swap in the LinkedIn tab
+    // side panel arms/disarms the live body-swap.
+    // Broadcast to EVERY frame of EVERY open LinkedIn tab: the upload PUT can fire
+    // in any tab/frame (e.g. you edit the banner in the profile tab while the feed
+    // tab is "active"), and the swap state is per-frame. One-shot means only the
+    // frame that actually does the display PUT consumes it; the rest are harmless.
     if (msg?.__liReconCmd === "arm" || msg?.__liReconCmd === "disarm") {
       const tabs = await browser.tabs.query({ url: "*://*.linkedin.com/*" });
-      const tab = tabs.find((t) => t.active) || tabs[0];
-      if (!tab?.id) return { ok: false, error: "no LinkedIn tab" };
+      const ids = tabs.map((t) => t.id).filter((id): id is number => id != null);
+      if (!ids.length) return { ok: false, error: "no LinkedIn tab open" };
       const payload = msg.__liReconCmd === "arm"
         ? { __liReconArm: true, fileB64: msg.fileB64, ct: msg.ct }
         : { __liReconDisarm: true };
-      await browser.tabs.sendMessage(tab.id, payload, { frameId: 0 });
+      let delivered = 0;
+      for (const id of ids) {
+        try {
+          await browser.tabs.sendMessage(id, payload); // no frameId → all frames
+          delivered++;
+        } catch {
+          // Orphaned content script (extension reloaded while tab stayed open).
+          // Re-inject into all frames and retry once.
+          try {
+            await browser.scripting.executeScript({
+              target: { tabId: id, allFrames: true },
+              files: ["/content-scripts/content.js"],
+            });
+            await browser.tabs.sendMessage(id, payload);
+            delivered++;
+            ship({ t: Date.now(), kind: "cap", line: `re-injected content script into stale tab ${id}` });
+          } catch { /* this tab is unreachable; try the others */ }
+        }
+      }
+      if (!delivered) return { ok: false, error: "reload your LinkedIn tab, then re-arm" };
+      ship({ t: Date.now(), kind: "cap", line: `${msg.__liReconCmd} broadcast to ${delivered}/${ids.length} LinkedIn tab(s)` });
       return { ok: true };
     }
     // side panel asks us to run a replay in the LinkedIn tab (legacy/advanced)

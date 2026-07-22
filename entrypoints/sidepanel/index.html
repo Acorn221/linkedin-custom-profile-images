@@ -24,6 +24,9 @@
       button.armed { background: #b91c1c; border-color: #b91c1c; }
       button:disabled { opacity: .45; cursor: not-allowed; }
       .file { margin-top: 6px; font-size: 12px; color: #64748b; }
+      label.ml { display: block; margin-top: 10px; font-size: 12px; color: #94a3b8; }
+      select { width: 100%; margin-top: 4px; border: 1px solid #334155; background: #172033; color: #cbd5e1; border-radius: 6px; padding: 7px 8px; font: inherit; }
+      .mimehint { margin-top: 4px; font-size: 11px; color: #64748b; }
       #status { min-height: 20px; margin-top: 12px; font-size: 12px; white-space: pre-wrap; }
       .hint { margin-top: 14px; font-size: 11px; color: #64748b; }
     </style>
@@ -38,6 +41,20 @@
         <div class="t">Pick your replacement image</div>
         <button id="pick" class="ghost" style="margin-top:6px">Choose file…</button>
         <div id="filename" class="file">none selected</div>
+
+        <label class="ml" for="mime">Declared MIME (Content-Type sent on the PUT)</label>
+        <select id="mime">
+          <option value="">Auto — use the file's own type</option>
+          <option value="image/png">image/png</option>
+          <option value="image/gif">image/gif</option>
+          <option value="image/jpeg">image/jpeg</option>
+          <option value="image/webp">image/webp</option>
+          <option value="image/avif">image/avif</option>
+          <option value="image/jxl">image/jxl</option>
+          <option value="image/apng">image/apng</option>
+          <option value="application/octet-stream">application/octet-stream</option>
+        </select>
+        <div id="mimehint" class="mimehint">Override to mislabel the bytes — e.g. send WebP bytes as <code>image/gif</code> to slip past the ingest content-type check.</div>
       </div>
     </div>
 

@@ -4,12 +4,18 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const els = {
   s1: $("s1"), s2: $("s2"), s3: $("s3"),
   pick: $<HTMLButtonElement>("pick"), file: $<HTMLInputElement>("file"), filename: $("filename"),
+  mime: $<HTMLSelectElement>("mime"), mimehint: $("mimehint"),
   arm: $<HTMLButtonElement>("arm"), status: $("status"),
 };
 
 let fileB64: string | null = null;
 let fileType = "";
 let armed = false;
+
+// The Content-Type we actually send on the swapped PUT: the dropdown override if
+// set, else the picked file's own type. Mislabelling is the whole point — it lets
+// you fuzz the ingest gate (e.g. animated-WebP bytes declared as image/gif).
+const effectiveCT = () => els.mime.value || fileType || "application/octet-stream";
 
 function setStatus(msg: string, tone: "ok" | "muted" | "err" = "ok") {
   els.status.textContent = msg;
@@ -29,8 +35,8 @@ function render() {
   els.arm.classList.toggle("armed", armed);
 
   if (!hasFile) setStatus("pick your replacement image", "muted");
-  else if (!armed) setStatus("file ready — click Arm swap", "ok");
-  else setStatus("ARMED — now change your LinkedIn photo (pick → crop → Save)", "ok");
+  else if (!armed) setStatus(`file ready (PUT as ${effectiveCT()}) — click Arm swap`, "ok");
+  else setStatus(`ARMED as ${effectiveCT()} — now change your LinkedIn photo (pick → crop → Save)`, "ok");
 }
 
 // live armed state from background (survives panel close, and the one-shot auto-disarm)
@@ -58,6 +64,14 @@ els.file.onchange = async () => {
   render();
 };
 
+// reflect the effective Content-Type as the override changes
+els.mime.onchange = () => {
+  const overridden = !!els.mime.value;
+  els.mimehint.textContent = overridden
+    ? `PUT will declare ${effectiveCT()} regardless of the file's real type.`
+    : "Override to mislabel the bytes — e.g. send WebP bytes as image/gif to slip past the ingest content-type check.";
+};
+
 els.arm.onclick = async () => {
   try {
     if (armed) {
@@ -65,7 +79,7 @@ els.arm.onclick = async () => {
       if (!r?.ok) return setStatus(`failed: ${r?.error || "?"}`, "err");
     } else {
       if (!fileB64) return;
-      const r: any = await browser.runtime.sendMessage({ __liReconCmd: "arm", fileB64, ct: fileType });
+      const r: any = await browser.runtime.sendMessage({ __liReconCmd: "arm", fileB64, ct: effectiveCT() });
       if (!r?.ok) return setStatus(`failed: ${r?.error || "?"} — is a LinkedIn tab open?`, "err");
     }
     // armed flag updates via storage.onChanged

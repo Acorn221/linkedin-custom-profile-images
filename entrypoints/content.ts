@@ -13,6 +13,8 @@ export default defineContentScript({
           browser.runtime.sendMessage({ __liRecon: true, kind: "cap", capKind: d.capKind });
         } else if (d.__liReconArmed === true) {
           browser.runtime.sendMessage({ __liRecon: true, kind: "armed", armed: d.armed });
+        } else if (d.__liReconSwapped === true) {
+          browser.runtime.sendMessage({ __liRecon: true, kind: "swapped" });
         }
       } catch { /* SW asleep / context invalidated */ }
     });

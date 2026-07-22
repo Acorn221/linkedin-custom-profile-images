@@ -6,7 +6,7 @@ export default defineConfig({
   manifest: {
     name: "LI PFP Recon",
     description: "Capture & replay the LinkedIn profile-photo validate/PUT/save flow.",
-    permissions: ["storage", "sidePanel", "tabs"],
+    permissions: ["storage", "sidePanel", "tabs", "scripting"],
     action: { default_title: "LI PFP Recon" },
     side_panel: { default_path: "sidepanel.html" },
     // loopback entries let the background SW open the WS log socket on newer Chrome

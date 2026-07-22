@@ -1,8 +1,10 @@
 # li-pfp-recon
 
-> A browser extension that bypasses LinkedIn's **client-side** image processing to upload **animated GIFs** and **HDR PNGs** as your profile picture.
+> A browser extension that bypasses LinkedIn's **client-side** image processing to upload **animated GIFs** and **HDR PNGs** as your profile picture **or banner**.
 
-LinkedIn flattens your profile photo in the browser before it's ever sent — the crop tool rasterises everything to a static PNG. This extension intercepts the actual upload request and swaps your own bytes in at the network layer, *after* the client-side checks, *before* it reaches the server. Then it lets LinkedIn's own pipeline do the rest.
+LinkedIn flattens your profile photo *and background banner* in the browser before they're ever sent — the crop tool rasterises everything to a static PNG. This extension intercepts the actual upload request and swaps your own bytes in at the network layer, *after* the client-side checks, *before* it reaches the server. Then it lets LinkedIn's own pipeline do the rest.
+
+Both the profile photo and the banner ride the same three-step upload shape, so one armed swap works for either — the hook just replaces the next **display** upload, whichever it is.
 
 Turns out the server-side transcoder happily keeps animated GIFs animated and HDR PNGs HDR. So it works. 🟢
 
@@ -20,6 +22,16 @@ Changing your profile photo is three requests:
 2. upload     →  PUT  dms-uploads/.../profile-uploadedImage   (the bytes)
 3. save       →  POST saveProfilePicture   (server transcodes + publishes)
 ```
+
+Changing your **banner** is the exact same shape, with `Background` variants:
+
+```
+1. register  →  POST profileImageRegister                       (registers the slot)
+2. upload     →  PUT  dms-uploads/.../profile-uploadedBackgroundImage   (the bytes)
+3. save       →  POST saveProfileBackgroundImage                (server transcodes + publishes)
+```
+
+`classify()` maps both onto the same validate/put/save slots, so the swap logic is shared.
 
 Every restriction — the STILLIMAGE tag, the mime check, the `<canvas>` that flattens
 animation — lives in **step 0–1, in your browser**. The extension hooks the page's
@@ -40,6 +52,30 @@ Fuzzed by injecting different formats and re-downloading the served avatar:
 
 **Takeaway:** client-side validation isn't security. The upload endpoint trusts whatever
 the authorized request contains, and the transcoder preserves animated GIF + HDR PNG.
+
+### Banner (profile background) — a *different* endpoint, different rules
+
+The banner rides `profileImageRegister` → `profile-uploadedBackgroundImage` → `saveProfileBackgroundImage`,
+and its PUT slot is tagged `mediaTypeFamily: STILLIMAGE`. Fuzzed the same way:
+
+| Format | Declared MIME | Ingest | Served result |
+|---|---|---|---|
+| **HDR PNG** | image/png | ✅ 201 | **JPEG that keeps the BT.2100 PQ ICC profile — HDR survives** ✨, full 1400×350 |
+| GIF | image/gif | ✅ 201 | flattened to a still |
+| APNG | image/png | ✅ 201 | flattened |
+| APNG **mislabelled** | image/jpeg | ✅ 201 | flattened (frame 1) — but *got past ingest* |
+| WebP / AVIF / JXL | own type | ❌ 400 | rejected at ingest |
+
+**Two-gate model.** (1) *Ingest* trusts the `Content-Type` header, not the bytes — so
+mislabelling exotic bytes as `image/png`/`image/jpeg` slips past the `400`. (2) The
+*transcoder* sniffs the real bytes, decodes them, and re-encodes into that endpoint's
+**fixed output**. A property survives iff the output can express it: the banner emits a
+**still JPEG**, so animation always flattens, but HDR rides through on the **ICC profile**
+(copied verbatim, JPEG carries it fine). Animation is endpoint-specific; **HDR is portable**
+across any endpoint whose output keeps ICC.
+
+Use the side panel's **Declared MIME** dropdown to decouple the label from the bytes and
+fuzz the ingest gate yourself.
 
 ---
 
@@ -73,8 +109,9 @@ npm run logs         # WebSocket server → writes recon.log
 1. Open the **LI PFP Recon** side panel (click the extension's toolbar icon).
 2. **Choose file** → pick your GIF / HDR PNG.
 3. **Arm swap.**
-4. Change your LinkedIn photo the normal way: pick any image → crop → **Save**.
+4. Change your LinkedIn **photo or banner** the normal way: pick any image → crop → **Save**.
    The upload is swapped to your file automatically, and LinkedIn processes *your* bytes.
+   (One arm = one swap, either target — whichever display upload fires next.)
 5. Reload your profile. Done.
 
 ### Try it with the included examples

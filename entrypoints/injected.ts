@@ -40,11 +40,19 @@ export default defineUnlistedScript(() => {
   const now = () => new Date().toISOString().slice(11, 23);
 
   const classify = (url: string, method: string): keyof typeof captured | null => {
-    if (url.includes("validateAndUploadProfilePhoto")) return "validate";
-    if (url.includes("saveProfilePicture")) return "save";
-    // Two PUTs fire per upload: the shown avatar (profile-uploadedImage) and the
-    // untouched original (profile-original-uploadedImage). Replay the DISPLAY one.
-    if (url.includes("/profile-uploadedImage/") && method.toUpperCase() === "PUT") return "put";
+    // Profile photo AND banner (background image) share the same 3-step shape, so
+    // both map onto the same validate/put/save slots and reuse the one swap path.
+    //   register/validate → PUT display bytes → save
+    if (url.includes("validateAndUploadProfilePhoto")) return "validate"; // pfp
+    if (url.includes("profileImageRegister")) return "validate";          // banner
+    if (url.includes("saveProfilePicture")) return "save";                // pfp
+    if (url.includes("saveProfileBackgroundImage")) return "save";        // banner
+    // Two PUTs fire per upload: the shown image (…-uploadedImage / …-uploadedBackgroundImage)
+    // and the untouched original (…-original-uploadedImage…). Swap only the DISPLAY one —
+    // the "/profile-…/" leading slash excludes the "-original-" variants.
+    if (method.toUpperCase() === "PUT" &&
+        (url.includes("/profile-uploadedImage/") ||
+         url.includes("/profile-uploadedBackgroundImage/"))) return "put";
     return null;
   };
 
@@ -82,6 +90,9 @@ export default defineUnlistedScript(() => {
       notifyArmed(false);
       const ct = swap.ct || "application/octet-stream";
       log(`↔ SWAPPED display PUT body → ${n.toLocaleString()}B as ${ct} (LinkedIn now uploads your file)`);
+      // Tell the background the swap was consumed so it can clear any sibling
+      // frames/tabs that were broadcast-armed but never fired (stale-buffer guard).
+      try { window.postMessage({ __liReconSwapped: true }, "*"); } catch {}
       return new Blob([swap.buf], { type: ct });
     }
     return body;
@@ -111,7 +122,7 @@ export default defineUnlistedScript(() => {
     } catch (e: any) { try { log("fetch observe error:", e?.stack || e?.message || String(e)); } catch {} }
     return origFetch(input, init);
   };
-  log("fetch hook installed. Change your profile photo to capture validate/PUT/save.");
+  log("fetch hook installed. Change your profile photo OR banner to capture validate/PUT/save.");
 
   // ---- XHR hook (uploaders often use XHR for progress events) ---------------
   const XO = XMLHttpRequest.prototype.open;
