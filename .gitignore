@@ -1,0 +1,18 @@
+# deps & build
+node_modules/
+.output/
+.wxt/
+stats.html
+
+# runtime logs — CONTAIN SESSION TOKENS (csrf, profileId, upload tokens). never commit.
+recon.log
+*.log
+
+# captured LinkedIn requests — CONTAIN AUTH DATA. never commit.
+li-req.js
+li-second.js
+validate.js
+*.save
+
+# os
+.DS_Store

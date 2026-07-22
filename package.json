@@ -1,0 +1,20 @@
+{
+  "name": "li-ext",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "LinkedIn profile-photo pipeline recon: capture + replay the validate/PUT/save flow.",
+  "scripts": {
+    "dev": "wxt",
+    "logs": "node log-server.mjs",
+    "build": "wxt build",
+    "zip": "wxt zip",
+    "compile": "tsc --noEmit",
+    "postinstall": "wxt prepare"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2",
+    "ws": "^8.21.1",
+    "wxt": "^0.20.5"
+  }
+}
