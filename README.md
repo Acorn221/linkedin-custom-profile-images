@@ -6,13 +6,8 @@ LinkedIn flattens your profile photo in the browser before it's ever sent — th
 
 Turns out the server-side transcoder happily keeps animated GIFs animated and HDR PNGs HDR. So it works. 🟢
 
-<!-- add a screen recording / gif of your spinning avatar here -->
+<!-- add a screen recording / gif of your spinning avatar here --><img width="800" height="700" alt="CleanShot 2026-07-22 at 03 30 39" src="https://github.com/user-attachments/assets/c957eaf6-81b6-4180-ae62-fa1179370e0b" />
 
----
-
-## ⚠️ Disclaimer
-
-Built for **security research and personal use on my own account**. It only modifies *your own* profile picture by replaying *your own* authenticated upload. It touches no LinkedIn infrastructure and accesses nothing that isn't already yours. Use responsibly and at your own risk — this is not affiliated with or endorsed by LinkedIn.
 
 ---
 
