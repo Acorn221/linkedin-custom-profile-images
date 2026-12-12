@@ -1,85 +1,113 @@
 <!doctype html>
-<html>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>LI PFP Recon</title>
+    <title>Animated Avatar for LinkedIn</title>
     <style>
-      :root { color-scheme: dark; }
-      * { box-sizing: border-box; }
-      body { margin: 0; padding: 16px; font: 13px/1.5 system-ui, sans-serif; background: #0b1220; color: #cbd5e1; }
-      h1 { font-size: 14px; color: #0a66c2; margin: 0 0 4px; }
-      .sub { color: #64748b; font-size: 12px; margin-bottom: 14px; }
-      .step { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border: 1px solid #1e293b; border-radius: 8px; margin-bottom: 8px; transition: border-color .2s; }
-      .step.active { border-color: #0a66c2; }
-      .step.done { border-color: #14532d; }
-      .num { flex: 0 0 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: #1e293b; color: #94a3b8; }
-      .step.active .num { background: #0a66c2; color: #fff; }
-      .step.done .num { background: #22c55e; color: #06240f; }
-      .step .t { font-weight: 600; }
-      .step .d { color: #94a3b8; font-size: 12px; }
-      button { cursor: pointer; border: 1px solid #334155; background: #172033; color: #cbd5e1; border-radius: 6px; padding: 8px 10px; font: inherit; }
-      button.ghost { background: transparent; }
-      button.primary { width: 100%; margin-top: 6px; background: #0a66c2; border-color: #0a66c2; color: #fff; font-weight: 700; padding: 11px; font-size: 14px; }
-      button.armed { background: #b91c1c; border-color: #b91c1c; }
-      button:disabled { opacity: .45; cursor: not-allowed; }
-      .file { margin-top: 6px; font-size: 12px; color: #64748b; }
-      label.ml { display: block; margin-top: 10px; font-size: 12px; color: #94a3b8; }
-      select { width: 100%; margin-top: 4px; border: 1px solid #334155; background: #172033; color: #cbd5e1; border-radius: 6px; padding: 7px 8px; font: inherit; }
-      .mimehint { margin-top: 4px; font-size: 11px; color: #64748b; }
-      #status { min-height: 20px; margin-top: 12px; font-size: 12px; white-space: pre-wrap; }
-      .hint { margin-top: 14px; font-size: 11px; color: #64748b; }
+      body { padding: var(--s4); background: var(--surface); }
+      .stack { display: grid; gap: var(--s3); }
+      header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--s4); }
+
+      /* drop zone */
+      .drop {
+        display: flex; align-items: center; gap: var(--s3); width: 100%;
+        padding: var(--s3); text-align: left; font: inherit; color: inherit; cursor: pointer;
+        background: var(--surface); border: 1.5px dashed var(--line-strong); border-radius: var(--r-md);
+        transition: border-color .15s var(--ease), background-color .15s var(--ease);
+      }
+      .drop:hover, .drop.is-over { border-color: var(--accent); background: var(--accent-soft); }
+      .thumb { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: var(--r-full); background: var(--sunken); color: var(--muted); overflow: hidden; }
+      .thumb img { width: 100%; height: 100%; object-fit: cover; }
+      .drop-text { min-width: 0; display: grid; gap: 2px; }
+      .drop-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .drop-sub { font-size: var(--text-xs); color: var(--muted); }
+      #checks:not(:empty) { margin-top: var(--s3); }
+
+      .waiting { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s3); font-size: var(--text-sm); font-weight: 600; }
+      .step-body.flush { padding-left: 0; }
+      .advanced { margin-top: var(--s2); font-size: var(--text-sm); color: var(--muted); }
+      .advanced .field { margin-top: var(--s2); color: var(--fg); }
+      footer { margin-top: var(--s5); font-size: var(--text-xs); color: var(--muted); }
     </style>
   </head>
   <body>
-    <h1>LinkedIn PFP Recon</h1>
-    <div class="sub">Swaps your image into LinkedIn's own upload as it happens.</div>
+    <header>
+      <div class="brand">
+        <img class="brand-mark" src="/icon/48.png" alt="" />
+        <div>
+          <div class="brand-name">Animated Avatar</div>
+          <div class="brand-sub">for LinkedIn</div>
+        </div>
+      </div>
+      <a class="btn btn-ghost btn-sm" href="/welcome.html" target="_blank"><span class="icon i-help"></span>Guide</a>
+    </header>
 
-    <div class="step" id="s1">
-      <div class="num">1</div>
-      <div>
-        <div class="t">Pick your replacement image</div>
-        <button id="pick" class="ghost" style="margin-top:6px">Choose file…</button>
-        <div id="filename" class="file">none selected</div>
+    <div class="stack">
+      <div id="noTab" class="callout callout-warn" hidden>
+        <span class="icon i-alert"></span>
+        <div>
+          <div class="callout-title">Open LinkedIn to get started</div>
+          <button id="openProfile" class="btn btn-sm"><span class="icon i-external"></span>Open my profile</button>
+        </div>
+      </div>
 
-        <label class="ml" for="mime">Declared MIME (Content-Type sent on the PUT)</label>
-        <select id="mime">
-          <option value="">Auto — use the file's own type</option>
+      <div id="result" hidden></div>
+
+      <section class="card step" id="s1">
+        <div class="step-head"><span class="step-num"><span>1</span></span><h2 class="step-title">Choose your image</h2></div>
+        <div class="step-body flush">
+          <button id="drop" class="drop" type="button">
+            <span class="thumb"><img id="preview" alt="" hidden /><span id="thumbIcon" class="icon icon-lg i-upload"></span></span>
+            <span class="drop-text">
+              <span id="dropTitle" class="drop-title">Drop a GIF or PNG here</span>
+              <span id="dropSub" class="drop-sub">or click to browse</span>
+            </span>
+          </button>
+          <ul id="checks" class="checks"></ul>
+          <input id="file" type="file" accept="image/gif,image/png,image/jpeg,.gif,.png,.jpg,.jpeg" hidden />
+        </div>
+      </section>
+
+      <section class="card step" id="s2">
+        <div class="step-head"><span class="step-num"><span>2</span></span><h2 class="step-title">Get ready</h2></div>
+        <div class="step-body flush">
+          <div id="waiting" class="waiting" hidden><span class="dot dot-pulse"></span><span id="waitingText">Waiting for your upload…</span></div>
+          <button id="arm" class="btn btn-primary btn-lg btn-block" disabled>Get ready</button>
+        </div>
+      </section>
+
+      <section class="card step" id="s3">
+        <div class="step-head"><span class="step-num"><span>3</span></span><h2 class="step-title">Change your photo on LinkedIn</h2></div>
+        <div class="step-body">
+          <ol class="how">
+            <li>On your profile, click your photo (or the banner's edit pencil).</li>
+            <li>Upload <em>any</em> image. Using the same file is fine.</li>
+            <li>Click <b>Save</b>. Your file is swapped in as it uploads.</li>
+          </ol>
+        </div>
+      </section>
+    </div>
+
+    <details class="disclosure advanced">
+      <summary>Advanced</summary>
+      <div class="field">
+        <label for="mime">Upload as type</label>
+        <select id="mime" class="select">
+          <option value="">Automatic (recommended)</option>
           <option value="image/png">image/png</option>
           <option value="image/gif">image/gif</option>
           <option value="image/jpeg">image/jpeg</option>
           <option value="image/webp">image/webp</option>
           <option value="image/avif">image/avif</option>
-          <option value="image/jxl">image/jxl</option>
-          <option value="image/apng">image/apng</option>
           <option value="application/octet-stream">application/octet-stream</option>
         </select>
-        <div id="mimehint" class="mimehint">Override to mislabel the bytes — e.g. send WebP bytes as <code>image/gif</code> to slip past the ingest content-type check.</div>
+        <span class="muted">Sets the Content-Type sent with the upload.</span>
       </div>
-    </div>
+    </details>
 
-    <div class="step" id="s2">
-      <div class="num">2</div>
-      <div style="flex:1">
-        <div class="t">Arm the swap</div>
-        <div class="d">Loads your bytes into the page, ready to replace the next upload.</div>
-        <button id="arm" class="primary" disabled>▶ Arm swap</button>
-      </div>
-    </div>
+    <footer>Not affiliated with LinkedIn. <a href="/welcome.html#risk" target="_blank">Use at your own risk.</a></footer>
 
-    <div class="step" id="s3">
-      <div class="num">3</div>
-      <div>
-        <div class="t">Change your LinkedIn photo normally</div>
-        <div class="d">Pick any image → crop → <b>Save</b>. The upload is swapped to your file automatically, and LinkedIn processes <i>your</i> bytes.</div>
-      </div>
-    </div>
-
-    <div id="status"></div>
-
-    <div class="hint">One-shot: arming swaps a single upload, then disarms. Logs → <code>recon.log</code>. After Save, reload &amp; re-download to verify.</div>
-
-    <input id="file" type="file" accept="image/*" hidden />
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

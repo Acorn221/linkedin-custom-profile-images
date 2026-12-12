@@ -1,0 +1,9 @@
+<!-- Pixel-hinted 16px variant: shapes snapped to the grid so the toolbar icon stays crisp. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <rect width="16" height="16" rx="3.5" fill="#FF5A2E"/>
+  <circle cx="9.5" cy="8" r="4.75" fill="#fff"/>
+  <clipPath id="c"><circle cx="9.5" cy="8" r="4.75"/></clipPath>
+  <g clip-path="url(#c)" fill="#FF5A2E"><circle cx="9.5" cy="6.9" r="1.6"/><circle cx="9.5" cy="12.6" r="3.4"/></g>
+  <rect x="1.75" y="5.75" width="2.5" height="1.5" rx=".75" fill="#fff"/>
+  <rect x="2.75" y="8.75" width="1.5" height="1.5" rx=".75" fill="#fff"/>
+</svg>

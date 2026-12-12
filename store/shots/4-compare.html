@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="stage.css">
+<style>
+  .compare { position: absolute; left: 80px; right: 80px; top: 270px; display: grid; grid-template-columns: 1fr 72px 1fr; align-items: center; }
+  .col { display: grid; gap: 14px; }
+  .label { font-size: 20px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: #6b6774; }
+  .col.after .label { color: #d4401a; }
+  .profile { box-shadow: 0 24px 60px rgb(80 30 10 / .12); }
+  .col.before .profile { box-shadow: none; }
+  .col.before .banner { background: #d9d6dd; }
+  .col.before .avatar img { filter: grayscale(1) contrast(.9) brightness(1.05); }
+  .col.before .name, .col.before .role { color: #8a8592; }
+  .arrow { justify-self: center; width: 48px; height: 48px; border-radius: 50%; background: #d4401a; display: grid; place-items: center; box-shadow: 0 10px 24px rgb(212 64 26 / .35); }
+  .arrow::after { content: ""; width: 18px; height: 18px; background: #fff; -webkit-mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12h14M13 6l6 6-6 6'/></svg>") center/contain no-repeat; }
+  .who { padding-bottom: 28px; }
+</style></head><body>
+  <div class="top"><h1>Same you, far more memorable</h1><p>Swap a static headshot for a photo with some personality.</p></div>
+  <div class="compare">
+    <div class="col before">
+      <span class="label">Before</span>
+      <div class="profile"><div class="banner"></div><div class="who">
+        <div class="avatar"><img src="avatar.svg" alt=""></div>
+        <div class="name">Alex Morgan</div><div class="role">Product designer · Manchester</div>
+        <div class="bar" style="width:70%"></div><div class="bar" style="width:45%"></div>
+      </div></div>
+    </div>
+    <span class="arrow"></span>
+    <div class="col after">
+      <span class="label">After</span>
+      <div class="profile"><div class="banner"></div><div class="who">
+        <div class="avatar"><span class="motion two"></span><span class="motion"></span><img src="me-waving.gif" alt=""><span class="pill">Animated</span></div>
+        <div class="name">Alex Morgan</div><div class="role">Product designer · Manchester</div>
+        <div class="bar" style="width:70%"></div><div class="bar" style="width:45%"></div>
+      </div></div>
+    </div>
+  </div>
+</body></html>

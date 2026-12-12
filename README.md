@@ -1,15 +1,16 @@
-# li-pfp-recon
+# Animated Avatar for LinkedIn
 
-> A browser extension that bypasses LinkedIn's **client-side** image processing to upload **animated GIFs** and **HDR PNGs** as your profile picture **or banner**.
+> A Chrome extension that lets you use **animated GIFs** and **HDR PNGs** as your LinkedIn profile picture **or banner**. LinkedIn's own uploader flattens them in your browser.
 
-LinkedIn flattens your profile photo *and background banner* in the browser before they're ever sent — the crop tool rasterises everything to a static PNG. This extension intercepts the actual upload request and swaps your own bytes in at the network layer, *after* the client-side checks, *before* it reaches the server. Then it lets LinkedIn's own pipeline do the rest.
+LinkedIn flattens your profile photo *and background banner* in the browser before they're ever sent: the crop tool rasterises everything to a static PNG. This extension intercepts the actual upload request and swaps your own bytes in at the network layer, *after* the client-side checks and *before* it reaches the server. LinkedIn's own pipeline does the rest.
 
-Both the profile photo and the banner ride the same three-step upload shape, so one armed swap works for either — the hook just replaces the next **display** upload, whichever it is.
+Both the profile photo and the banner use the same three-step upload, so one armed swap works for either. The hook just replaces the next **display** upload, whichever it is.
 
 Turns out the server-side transcoder happily keeps animated GIFs animated and HDR PNGs HDR. So it works. 🟢
 
-<!-- add a screen recording / gif of your spinning avatar here --><img width="800" height="700" alt="CleanShot 2026-07-22 at 03 30 39" src="https://github.com/user-attachments/assets/c957eaf6-81b6-4180-ae62-fa1179370e0b" />
+<img width="800" height="700" alt="Animated profile photo on LinkedIn" src="https://github.com/user-attachments/assets/c957eaf6-81b6-4180-ae62-fa1179370e0b" />
 
+> **Use at your own risk.** This works by changing LinkedIn's upload as it happens, which LinkedIn's User Agreement may not allow. LinkedIn could remove your photo, or restrict or ban your account. The extension is provided as is, with no warranty, and its authors aren't liable for anything that happens to your LinkedIn account or anything else. Not affiliated with, endorsed by or sponsored by LinkedIn Corporation.
 
 ---
 
@@ -92,38 +93,41 @@ pnpm build           # or `pnpm dev` for a watch build with hot reload
 Then load it via `chrome://extensions` → *Load unpacked* → `.output/chrome-mv3`
 (`pnpm dev` writes to `.output/chrome-mv3-dev`).
 
-### (optional) log sink
+`pnpm zip` builds the Chrome Web Store upload. Listing copy, permission justifications and the
+asset checklist are in [`store/LISTING.md`](store/LISTING.md).
 
-The extension streams a live log of every captured/swapped request to a local file,
-so you can see exactly what happened. In a second terminal:
+### Dev log sink
 
-```bash
-pnpm logs            # WebSocket server → writes recon.log
-```
+Dev builds (`pnpm dev`) stream a live log of every captured/swapped request to `recon.log`.
+`pnpm dev` starts the sink for you; `pnpm logs` runs it on its own. Store builds have no
+logging and no loopback permission.
 
 ## Usage
 
-1. Open the **LI PFP Recon** side panel (click the extension's toolbar icon).
-2. **Choose file** → pick your GIF / HDR PNG.
-3. **Arm swap.**
-4. Change your LinkedIn **photo or banner** the normal way: pick any image → crop → **Save**.
-   The upload is swapped to your file automatically, and LinkedIn processes *your* bytes.
-   (One arm = one swap, either target — whichever display upload fires next.)
-5. Reload your profile. Done.
+On first install a setup guide opens. It walks you through each step below and ticks them off as you go: pin, open the panel, open your profile, choose an image, get ready, change your photo. You can reopen it from **Guide** in the side panel.
+
+1. Click the extension's toolbar icon to open the side panel.
+2. **Choose your image**: a GIF or PNG. The panel sniffs the real format and tells you what will survive (animation, HDR, shape, size).
+3. Click **Get ready**.
+4. Change your LinkedIn **photo or banner** the normal way: upload any image, then click **Save**.
+   The upload is swapped to your file, and the panel shows the upload/save result.
+   (One "Get ready" = one swap, photo or banner, whichever upload fires next.)
+5. Click **Reload profile**. Done.
+
+LinkedIn's crop/zoom/filters don't apply to your file, so crop it first: square for a photo, 1584×396 for a banner.
 
 ### Try it with the included examples
 
-Two ready-to-use samples live in [`examples/`](examples) (neither is a real photo):
+Two ready-to-use samples live in [`public/examples/`](public/examples) (neither is a real photo):
 
 | File | What it proves |
 |---|---|
-| [`examples/example-animated.gif`](examples/example-animated.gif) | an **animated** avatar survives (RGB hue cycle) |
-| [`examples/example-hdr.png`](examples/example-hdr.png) | an **HDR** avatar survives (carries a real BT.2100 PQ `cICP` profile) |
+| [`example-animated.gif`](public/examples/example-animated.gif) | an **animated** avatar survives (RGB hue cycle) |
+| [`example-hdr.png`](public/examples/example-hdr.png) | an **HDR** avatar survives (carries a real BT.2100 PQ `cICP` profile) |
 
 Pick one in step 2 above and watch it come out the other side animated / glowing.
 
-> One-shot: arming swaps a single upload, then disarms. Watch `recon.log` for
-> `SWAPPED … → PUT 201 → SAVE 200`.
+> In dev builds, watch `recon.log` for `SWAPPED … → PUT 201 → SAVE 200`.
 
 ## How it's built
 
@@ -135,8 +139,12 @@ Pick one in step 2 above and watch it come out the other side animated / glowing
 | `entrypoints/injected.ts` | main world | hooks `fetch`/`XHR`, captures the flow, **swaps the upload body** |
 | `entrypoints/content.ts` | isolated | bridges page ↔ background via `postMessage` / runtime messaging |
 | `entrypoints/background.ts` | service worker | routes commands, owns the log WebSocket (CSP/CORS-exempt) |
-| `entrypoints/sidepanel/` | extension page | the UI (pick file, arm, status) |
-| `log-server.mjs` | Node | WebSocket sink → `recon.log` |
+| `entrypoints/sidepanel/` | extension page | the UI (pick + check file, arm, progress) |
+| `entrypoints/welcome/` | extension page | live setup guide, opened on install; each step completes from real state |
+| `assets/ui.css` | shared | design system: tokens, icons, components for every extension page |
+| `assets/icon*.svg` | source | logo masters; `assets/render-icons.sh` regenerates `public/icon/*.png` |
+| `utils/sniff.ts` | shared | identifies the real image format and predicts what survives |
+| `log-server.mjs` | Node | dev-only WebSocket sink → `recon.log` |
 
 ## Notes / limits
 

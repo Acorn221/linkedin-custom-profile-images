@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Welcome · Animated Avatar for LinkedIn</title>
+    <style>
+      body { background: var(--surface); }
+      main { max-width: 680px; margin: 0 auto; padding: var(--s7) var(--s5) 64px; }
+      section + section { margin-top: var(--s6); }
+      main h2 { font-size: var(--text-xl); margin-bottom: var(--s4); }
+
+      .hero { display: grid; gap: var(--s4); }
+      .hero .brand-mark { width: 56px; height: 56px; }
+      .hero h1 { font-size: var(--text-2xl); letter-spacing: -.02em; }
+      .lede { font-size: var(--text-lg); color: var(--muted); max-width: 56ch; }
+
+      .setup-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); }
+      .setup-head h2 { margin-bottom: var(--s3); }
+      .progress { margin-bottom: var(--s4); }
+      #allSet { margin-bottom: var(--s3); }
+      .steps { display: grid; gap: var(--s3); margin: 0; padding: 0; list-style: none; }
+      .steps .step-body > p { color: var(--muted); }
+      .steps .step.is-done .step-body, .steps .step.is-later .step-body { margin-top: var(--s1); font-size: var(--text-sm); color: var(--muted); }
+      .steps .actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
+      .steps .callout { margin-top: var(--s3); }
+      .steps .actions > .btn-ghost:first-child { margin-left: calc(-1 * var(--s3)); }
+      .step-tag { margin-left: auto; font-size: var(--text-xs); color: var(--muted); font-weight: 500; }
+      main h2.divider { margin-top: var(--s7); padding-top: var(--s6); border-top: 1px solid var(--line); }
+      main h2.divider + section { margin-top: 0; }
+      main h3.sub { font-size: var(--text-lg); margin-bottom: var(--s3); }
+
+      .table { width: 100%; border-collapse: separate; font-size: var(--text-sm); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; border-spacing: 0; }
+      .table th, .table td { text-align: left; padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); }
+      .table tr:last-child td { border-bottom: 0; }
+      .table th { font-size: var(--text-xs); font-weight: 600; color: var(--muted); background: var(--surface); }
+      .yes, .no, .meh { display: inline-flex; align-items: center; gap: 6px; }
+      .yes .icon { color: var(--ok); } .no .icon { color: var(--bad); } .meh { color: var(--muted); }
+
+
+      .faq { display: grid; gap: var(--s2); }
+      .faq .card { padding: var(--s2) var(--s4); }
+      .faq p { color: var(--muted); padding: 0 0 var(--s3) 20px; font-size: var(--text-sm); }
+
+      .fine { margin-top: var(--s7); padding-top: var(--s4); border-top: 1px solid var(--line); font-size: var(--text-xs); color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="hero">
+        <img class="brand-mark" src="/icon/96.png" alt="" />
+        <h1>Make your LinkedIn photo move</h1>
+        <p class="lede">Get an animated profile photo that stands out from a sea of headshots. Here's how to set it up.</p>
+      </section>
+
+      <section aria-labelledby="setupTitle">
+        <div class="setup-head">
+          <h2 id="setupTitle">Setup</h2>
+          <span id="progressText" class="muted small"></span>
+        </div>
+        <div class="progress" role="progressbar" aria-labelledby="setupTitle" aria-valuemin="0" aria-valuemax="6"><span id="progressBar"></span></div>
+        <div id="allSet" hidden></div>
+        <ol id="wizard" class="steps" aria-live="polite"></ol>
+      </section>
+
+      <h2 class="divider">Good to know</h2>
+
+      <section>
+        <h3 class="sub">What works where</h3>
+        <table class="table">
+          <thead><tr><th>Your file</th><th>Profile photo</th><th>Banner</th></tr></thead>
+          <tbody>
+            <tr><td><b>Animated GIF</b></td><td><span class="yes"><span class="icon i-check"></span>Animated</span></td><td><span class="meh">Still image</span></td></tr>
+            <tr><td><b>HDR PNG</b></td><td><span class="yes"><span class="icon i-check"></span>HDR kept</span></td><td><span class="yes"><span class="icon i-check"></span>HDR kept</span></td></tr>
+            <tr><td>Animated PNG</td><td><span class="meh">Still image</span></td><td><span class="meh">Still image</span></td></tr>
+            <tr><td>WebP, AVIF, JPEG XL</td><td><span class="no"><span class="icon i-x"></span>Rejected</span></td><td><span class="no"><span class="icon i-x"></span>Rejected</span></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h3 class="sub">Prepare your image</h3>
+        <ul class="checks">
+          <li class="ok"><span class="icon i-check"></span><span><b>Crop it yourself first.</b> LinkedIn's crop, zoom and filters don't apply to your file. Use a square for your photo (400–800&nbsp;px is plenty) and 1584&nbsp;×&nbsp;396 for a banner.</span></li>
+          <li class="ok"><span class="icon i-check"></span><span><b>Keep it under about 5&nbsp;MB.</b> Fewer frames and fewer colours make GIFs much smaller.</span></li>
+          <li class="ok"><span class="icon i-check"></span><span><b>Your photo shows as a circle,</b> so keep the important part away from the corners.</span></li>
+          <li class="ok"><span class="icon i-check"></span><span><b>HDR needs an HDR screen</b> and a browser that supports it. Elsewhere it looks like a normal image.</span></li>
+        </ul>
+      </section>
+
+      <section>
+        <h3 class="sub">Troubleshooting</h3>
+        <div class="faq">
+          <details class="card disclosure">
+            <summary>I saved, but my photo didn't change</summary>
+            <p>Make sure the panel said <i>Waiting for your upload…</i> before you clicked Save on LinkedIn. If your LinkedIn tab was open before you installed or updated the extension, reload it and try again.</p>
+          </details>
+          <details class="card disclosure">
+            <summary>It changed, but it isn't animated</summary>
+            <p>Only profile photos animate; banners don't. Animated PNGs and single-frame GIFs also come out still. Convert to a multi-frame GIF.</p>
+          </details>
+          <details class="card disclosure">
+            <summary>The panel says LinkedIn rejected the upload</summary>
+            <p>The file is probably a format LinkedIn doesn't accept (WebP, AVIF, JPEG XL) or too large. Re-export it as a GIF or PNG under about 5&nbsp;MB.</p>
+          </details>
+          <details class="card disclosure">
+            <summary>Other people still see my old photo</summary>
+            <p>LinkedIn caches images. Give it a few minutes, or check in a private window.</p>
+          </details>
+        </div>
+      </section>
+
+      <section id="risk">
+        <h3 class="sub">Use at your own risk</h3>
+        <div class="callout callout-warn">
+          <span class="icon i-alert"></span>
+          <div class="callout-body">This works by changing LinkedIn's upload as it happens, which LinkedIn's User Agreement may not allow. LinkedIn could remove your photo, or restrict or ban your account. The extension is provided as is, with no warranty, and its authors aren't liable for anything that happens to your LinkedIn account or anything else.</div>
+        </div>
+      </section>
+
+      <p class="fine">Not affiliated with, endorsed by or sponsored by LinkedIn. LinkedIn is a trademark of LinkedIn Corporation.</p>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

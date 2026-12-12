@@ -12,6 +12,7 @@ export default defineContentScript({
       else if (d.__liReconCap === true) msg = { kind: "cap", capKind: d.capKind };
       else if (d.__liReconArmed === true) msg = { kind: "armed", armed: d.armed };
       else if (d.__liReconSwapped === true) msg = { kind: "swapped" };
+      else if (d.__liReconResult === true) msg = { kind: "result", capKind: d.capKind, status: d.status };
       if (!msg) return;
       // SW asleep / extension context invalidated (throws sync or rejects)
       try { browser.runtime.sendMessage({ __liRecon: true, ...msg }).catch(() => {}); } catch {}

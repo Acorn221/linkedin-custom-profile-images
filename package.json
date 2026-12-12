@@ -1,9 +1,9 @@
 {
-  "name": "li-ext",
+  "name": "animated-avatar-for-linkedin",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
-  "description": "Swap your own bytes into LinkedIn's profile photo / banner upload (animated GIF, HDR PNG).",
+  "description": "Use an animated GIF or HDR PNG as your LinkedIn profile photo or banner.",
   "scripts": {
     "dev": "wxt",
     "logs": "node log-server.mjs",

@@ -11,10 +11,14 @@ export default defineUnlistedScript(() => {
     if (typeof a === "string") return a;
     try { return JSON.stringify(a); } catch { return String(a); }
   };
-  const log = (...a: unknown[]) => {
-    console.log("%c[li-recon]", "color:#0a66c2;font-weight:bold", ...a);
-    post({ __liReconLog: true, kind: "log", line: a.map(fmt).join(" ") }); // → SW → WS → recon.log
-  };
+  // Verbose capture logging is for development only; store builds stay quiet.
+  const log = import.meta.env.DEV
+    ? (...a: unknown[]) => {
+        console.log("%c[animated-avatar]", "color:#8b5cf6;font-weight:bold", ...a);
+        post({ __liReconLog: true, kind: "log", line: a.map(fmt).join(" ") }); // → SW → WS → recon.log
+      }
+    : () => {};
+  const warn = (...a: unknown[]) => { console.warn("[animated-avatar]", ...a); log(...a); };
   const errText = (e: any) => e?.stack || e?.message || String(e);
   const now = () => new Date().toISOString().slice(11, 23);
 
@@ -45,6 +49,12 @@ export default defineUnlistedScript(() => {
       try { log(`${kind} body:`, JSON.parse(body)); } catch { log(`${kind} body(raw):`, body); }
     }
     post({ __liReconCap: true, capKind: kind });
+  };
+
+  // response status → log + side panel progress (upload / save succeeded or failed)
+  const onResult = (kind: Kind, via: "fetch" | "xhr", status: number, statusText: string) => {
+    log(`  ${kind.toUpperCase()} (${via}) → ${status} ${statusText}`);
+    if (kind !== "validate") post({ __liReconResult: true, capKind: kind, status });
   };
 
   const headersToObj = (h: HeadersInit | undefined): Record<string, string> => {
@@ -103,10 +113,10 @@ export default defineUnlistedScript(() => {
         record(kind, "fetch", method, url, headersToObj(init.headers), init.body);
         if (kind === "put") init = { ...init, body: maybeSwap(kind, init.body) };
         const p = origFetch(input, init);
-        p.then((r) => log(`  ${kind.toUpperCase()} (fetch) → ${r.status} ${r.statusText}`), () => {});
+        p.then((r) => onResult(kind, "fetch", r.status, r.statusText), () => onResult(kind, "fetch", 0, "network error"));
         return p;
       }
-    } catch (e) { log("fetch observe error:", errText(e)); }
+    } catch (e) { warn("fetch observe error:", errText(e)); }
     return origFetch(input, init);
   };
 
@@ -134,10 +144,10 @@ export default defineUnlistedScript(() => {
       const kind = meta && classify(meta.url, meta.method);
       if (meta && kind) {
         record(kind, "xhr", meta.method, meta.url, meta.headers, body);
-        this.addEventListener("load", () => log(`  ${kind.toUpperCase()} (xhr) → ${this.status} ${this.statusText}`));
+        this.addEventListener("loadend", () => onResult(kind, "xhr", this.status, this.statusText));
         sendBody = maybeSwap(kind, body);
       }
-    } catch (e) { log("xhr observe error:", errText(e)); }
+    } catch (e) { warn("xhr observe error:", errText(e)); }
     return XS.call(this, sendBody);
   };
 
