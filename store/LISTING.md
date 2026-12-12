@@ -1,34 +1,65 @@
 # Chrome Web Store listing
 
 Copy for the Developer Dashboard. Build the upload with `pnpm zip` → `.output/*-chrome.zip`.
+`pnpm check:listing` checks every rule under "Search" below.
 
-## Name
-Animated Avatar for LinkedIn
-
-## Summary (≤132 chars)
-Make your LinkedIn profile photo move. Use an animated GIF and stand out from a sea of static headshots.
+## Name and summary
+These ship in the build, one per language, from `public/_locales/<locale>/messages.json`
+(the manifest's `__MSG_extName__` / `__MSG_extDescription__`). Nothing to type in the dashboard.
+`en` is **Animated Avatar for LinkedIn - GIF Profile Picture**.
 
 ## Category
 Social & Communication
 
 ## Description
-Your LinkedIn photo is the first thing people see. Make it the one they remember.
+Typed into the dashboard by hand (English). The text between the fences is the exact copy.
 
-Animated Avatar lets you use an animated GIF as your LinkedIn profile photo: a wave, a smile, a bit of personality that a static headshot can't show.
+```text
+Your LinkedIn profile picture is the first thing people see. Make it the one they remember.
 
-• A profile photo that moves
-• HDR photos that glow on HDR screens, for your photo and your banner
-• Know it'll look right before you hit Save
-• Set up in under a minute
+Animated Avatar lets you use an animated GIF as your LinkedIn profile picture: a wave, a smile, a bit of personality that a static headshot can't show. In a feed of identical headshots, an animated profile picture is the one people stop scrolling for.
+
+WHAT YOU GET
+• An animated profile picture that keeps moving, instead of being flattened to a single still frame.
+• HDR photos that glow on HDR screens, for your profile photo and your banner.
+• Know it'll look right before you hit Save: drop your image in and see straight away whether it will move, keep its HDR and fit the shape.
+• Set up in under a minute. No editing, no apps, no sign-up.
 
 GET STARTED
 1. Choose your GIF in the side panel.
-2. Change your photo on LinkedIn like you always do.
+2. Change your profile photo on LinkedIn like you always do.
+
+GOOD TO KNOW
+Banners show a still frame, so for your banner use an HDR PNG. Crop your image first: square for a profile photo, 1584×396 for a banner.
 
 USE AT YOUR OWN RISK
-This works by changing LinkedIn's upload as it happens, which LinkedIn's User Agreement may not allow. LinkedIn could remove your photo, or restrict or ban your account. The extension is provided as is, with no warranty, and its authors aren't liable for anything that happens to your LinkedIn account or anything else.
+This works by changing LinkedIn's upload as it happens, which LinkedIn's User Agreement may not allow. LinkedIn could remove your photo, or restrict or ban your account. The extension is provided as is, with no warranty, and its authors aren't liable for anything that happens to your account or anything else.
 
 Not affiliated with, endorsed by or sponsored by LinkedIn Corporation. LinkedIn is a trademark of LinkedIn Corporation.
+```
+
+## Search
+Method and data: `Am-I-Being-Pwned/example/findings.md` (the same approach as PGP Tools).
+
+- **Title is the strongest field.** Each locale's name is indexed as its own string and they
+  don't dilute one another, and the English words in them are matched for **English-language
+  searchers** too. So every non-English name ends in two English search phrases (one where
+  two don't fit in 75 chars), and no two locales carry the same pair. Each of the 12 English
+  queries in `store/check-listing.mjs` (`QUERIES`) rides on at least 5 names:
+  *GIF Profile Picture, Animated Profile Picture, Moving Profile Picture, Animated PFP,
+  GIF PFP, HDR Profile Photo, LinkedIn GIF, Animated Avatar, GIF Avatar, Animated Profile
+  Photo, HDR Banner, LinkedIn Profile Picture*. English locales stay brand-first; the rest
+  lead with the native phrase for "animated profile picture for LinkedIn". Every name keeps
+  the **LinkedIn** token, which also feeds the store's "Related" carousel on other LinkedIn
+  extensions.
+- **Keep each title focused.** Extra words cost rank on the words already there, so two
+  tails at most per name; coverage comes from the number of locales, not from long names.
+- **Description phrases: 2 to 5 mentions** (summary and description counted together).
+  One mention retrieves the listing ~2% of the time, two ~65%; above five reads as spam.
+- **Stay true.** Banners don't animate, so no name or summary says "animated banner".
+  "LinkedIn" itself is exempt from the cap: the risk notice and trademark line need it.
+- **Developer display name** is indexed like a title, but it's shared by every extension on
+  the account, so it's left alone here.
 
 ## Single purpose
 Lets the user replace the image LinkedIn uploads for their own profile photo or banner with a file they choose, so animated GIFs and HDR PNGs keep their animation and colour.
@@ -37,7 +68,7 @@ Lets the user replace the image LinkedIn uploads for their own profile photo or 
 - **Host access, linkedin.com**: needed to see LinkedIn's profile photo/banner upload request and swap in the user's chosen file. No other sites are accessed.
 - **scripting**: re-attaches the upload hook to LinkedIn tabs that were already open when the extension was installed or updated, so users don't have to reload them.
 - **sidePanel**: the extension's whole UI (choose file, progress) lives in the side panel.
-- **storage**: keeps the "waiting for upload" and progress state in session storage while the side panel is closed. Nothing is stored long-term.
+- **storage**: holds the chosen image until the next upload uses it, plus upload progress, in session storage. Cleared when the side panel closes; nothing is stored long-term.
 - **Remote code**: none. All code ships in the package.
 
 ## Data usage (privacy practices tab)
@@ -48,7 +79,7 @@ Link to PRIVACY.md in the public repo (or host its text anywhere).
 
 ## Images
 All in `store/images/`, regenerated by `store/render.sh` (sources in `store/shots/`):
-- `screenshot-1.png` … `screenshot-4.png`: 1280×800 screenshots (hero, file check, three steps, before/after).
+- `screenshot-1.png` … `screenshot-4.png`: 1280×800 screenshots (hero, file check, two steps, before/after).
 - `promo-small-440x280-animated.png`: small promo tile, animated PNG (waving profile photo). `promo-small-440x280.png` is frame 0 as a static fallback.
 - `marquee-1400x560.png`: marquee promo tile.
 - Store icon: `public/icon/128.png` (96px mark + 16px padding, per CWS guidelines; regenerate with `assets/render-icons.sh`).

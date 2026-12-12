@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "Animated Avatar for LinkedIn - GIF Profile Picture",
+    "description": "Store listing title (75 chars max). English locales: brand first. Others: native keyword phrase, ' - ', one English search tail. Never claim banners animate."
+  },
+  "extDescription": {
+    "message": "Make your LinkedIn profile picture move. Use an animated GIF and stand out from a sea of static headshots.",
+    "description": "Store listing summary (132 chars max)."
+  }
+}

@@ -6,9 +6,11 @@ let logServer: Awaited<ReturnType<typeof startLogServer>> = null;
 // injected.js runs in the MAIN world so it can hook the page's real fetch/XHR.
 export default defineConfig({
   manifest: ({ mode }) => ({
-    name: "Animated Avatar for LinkedIn",
+    // Store name + summary per locale, from public/_locales (see store/LISTING.md, "Search").
+    default_locale: "en",
+    name: "__MSG_extName__",
     short_name: "Animated Avatar",
-    description: "Use an animated GIF or HDR PNG as your LinkedIn profile photo or banner.",
+    description: "__MSG_extDescription__",
     permissions: ["storage", "sidePanel", "scripting"],
     action: { default_title: "Animated Avatar for LinkedIn" },
     side_panel: { default_path: "sidepanel.html" },
