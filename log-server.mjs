@@ -1,5 +1,5 @@
 // Local WebSocket log sink for the LI PFP Recon extension.
-//   node log-server.mjs            → listens ws://127.0.0.1:8787, appends recon.log
+//   node log-server.mjs            → listens ws://127.0.0.1:8973 (or $LI_RECON_PORT), writes recon.log
 // Each frame is a JSON line {t, kind, line, url}; we write a human-readable line
 // to recon.log AND echo to stdout. Read recon.log to see what the browser did.
 import { WebSocketServer } from "ws";

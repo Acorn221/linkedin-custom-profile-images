@@ -40,14 +40,18 @@ function render() {
 }
 
 // live armed state from background (survives panel close, and the one-shot auto-disarm)
-const refresh = async () => {
-  const { liArmed } = await browser.storage.session.get("liArmed");
-  armed = !!liArmed; render();
-};
-browser.storage.onChanged.addListener((c: any, area: string) => {
+browser.storage.session.get("liArmed").then(({ liArmed }) => { armed = !!liArmed; render(); });
+browser.storage.onChanged.addListener((c, area) => {
   if (area === "session" && "liArmed" in c) { armed = !!c.liArmed.newValue; render(); }
 });
-refresh();
+
+// runtime messages are JSON-serialised, so bytes travel as base64.
+// Chunked so multi-MB files don't build a giant string one char at a time.
+function toBase64(u: Uint8Array) {
+  let bin = "";
+  for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode(...u.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
 
 // file picker → base64
 els.pick.onclick = () => els.file.click();
@@ -55,9 +59,7 @@ els.file.onchange = async () => {
   const f = els.file.files?.[0];
   if (!f) return;
   const buf = await f.arrayBuffer();
-  let bin = ""; const u = new Uint8Array(buf);
-  for (let i = 0; i < u.length; i++) bin += String.fromCharCode(u[i]);
-  fileB64 = btoa(bin);
+  fileB64 = toBase64(new Uint8Array(buf));
   fileType = f.type || "application/octet-stream";
   els.filename.textContent = `${f.name} — ${(buf.byteLength / 1024).toFixed(0)} KB — ${fileType}`;
   els.pick.textContent = "Change file…";
@@ -65,11 +67,11 @@ els.file.onchange = async () => {
 };
 
 // reflect the effective Content-Type as the override changes
+const defaultMimeHint = els.mimehint.innerHTML;
 els.mime.onchange = () => {
-  const overridden = !!els.mime.value;
-  els.mimehint.textContent = overridden
-    ? `PUT will declare ${effectiveCT()} regardless of the file's real type.`
-    : "Override to mislabel the bytes — e.g. send WebP bytes as image/gif to slip past the ingest content-type check.";
+  if (els.mime.value) els.mimehint.textContent = `PUT will declare ${effectiveCT()} regardless of the file's real type.`;
+  else els.mimehint.innerHTML = defaultMimeHint;
+  render();
 };
 
 els.arm.onclick = async () => {

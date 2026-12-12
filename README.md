@@ -81,19 +81,16 @@ fuzz the ingest gate yourself.
 
 ## Install & run
 
-Requires [Node.js](https://nodejs.org) 18+.
+Requires [Node.js](https://nodejs.org) 22+ and [pnpm](https://pnpm.io).
 
 ```bash
 git clone <this-repo> && cd li-ext
-npm install
-npm run dev          # launches Chrome with the extension loaded
+pnpm install
+pnpm build           # or `pnpm dev` for a watch build with hot reload
 ```
 
-Or build an unpacked extension and load it yourself via `chrome://extensions` → *Load unpacked* → `.output/chrome-mv3`:
-
-```bash
-npm run build
-```
+Then load it via `chrome://extensions` → *Load unpacked* → `.output/chrome-mv3`
+(`pnpm dev` writes to `.output/chrome-mv3-dev`).
 
 ### (optional) log sink
 
@@ -101,7 +98,7 @@ The extension streams a live log of every captured/swapped request to a local fi
 so you can see exactly what happened. In a second terminal:
 
 ```bash
-npm run logs         # WebSocket server → writes recon.log
+pnpm logs            # WebSocket server → writes recon.log
 ```
 
 ## Usage

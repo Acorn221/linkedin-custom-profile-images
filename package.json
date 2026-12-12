@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "LinkedIn profile-photo pipeline recon: capture + replay the validate/PUT/save flow.",
+  "description": "Swap your own bytes into LinkedIn's profile photo / banner upload (animated GIF, HDR PNG).",
   "scripts": {
     "dev": "wxt",
     "logs": "node log-server.mjs",
@@ -13,8 +13,8 @@
     "postinstall": "wxt prepare"
   },
   "devDependencies": {
-    "typescript": "^5.8.2",
-    "ws": "^8.21.1",
-    "wxt": "^0.20.5"
+    "typescript": "^7.0.2",
+    "ws": "^8.23.2",
+    "wxt": "^0.21.5"
   }
 }
