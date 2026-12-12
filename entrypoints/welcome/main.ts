@@ -1,9 +1,9 @@
 // Welcome page: a live setup guide. Each step ticks itself off from real state
-// (toolbar pin, side panel open, profile tab, picked file, armed, upload result),
+// (toolbar pin, side panel open, profile tab, chosen file, upload result),
 // so the user never has to click "next".
 import "@/assets/ui.css";
-import { LI_PROFILE_MATCH, LI_PROFILE_URL, type PickedFile, type SwapProgress } from "@/utils/shared";
-import { openProfile } from "@/utils/tabs";
+import { LI_PROFILE_MATCH, type PickedFile, type SwapProgress } from "@/utils/shared";
+import { goToProfile, openProfile } from "@/utils/tabs";
 
 // ---- state ---------------------------------------------------------------------
 const state = {
@@ -13,7 +13,7 @@ const state = {
   panelSeen: false,
   profileOpen: false,
   picked: null as PickedFile | null,
-  armed: false,
+  pending: false,
   swap: null as SwapProgress | null,
 };
 
@@ -88,11 +88,11 @@ const steps: Step[] = [
   {
     title: "Open your LinkedIn profile",
     done: () => state.profileOpen,
-    body: () => [h("div", "actions", button("Open my profile", "external", () => browser.tabs.create({ url: LI_PROFILE_URL }), true))],
+    body: () => [h("div", "actions", button("Open my LinkedIn profile", "external", goToProfile, true))],
   },
   {
     title: "Choose your image",
-    done: () => !!state.picked?.ok || state.armed || !!state.swap,
+    done: () => !!state.picked?.ok || state.pending || !!state.swap,
     doneText: () => (state.picked ? `${state.picked.name} · ${state.picked.label}` : ""),
     body: () => [
       p("In the side panel, choose an ", b("animated GIF"), " or an ", b("HDR PNG"), "."),
@@ -105,22 +105,20 @@ const steps: Step[] = [
     ],
   },
   {
-    title: "Click Get ready",
-    done: () => state.armed || !!state.swap,
-    body: () => [p("Click ", b("Get ready"), " in the side panel.")],
-  },
-  {
     title: "Change your photo on LinkedIn",
     done: () => saved(state.swap),
     body: () => {
       const s = state.swap;
       const how = h("ol", "how",
-        h("li", "", "On your profile, click your photo (or the banner's edit pencil)."),
-        h("li", "", "Upload ", h("em", "", "any"), " image. Using the same file is fine."),
-        h("li", "", "Click ", b("Save"), ". LinkedIn's preview looks still; that's expected."));
-      if (!s) return [how];
-      if (failed(s.putStatus)) return [how, callout("bad", "LinkedIn rejected the upload", `HTTP ${s.putStatus || "error"}. Use a GIF or PNG under 5 MB, then click Get ready again.`)];
-      if (failed(s.saveStatus)) return [how, callout("bad", "LinkedIn couldn't save it", `HTTP ${s.saveStatus || "error"}. Click Get ready and try again.`)];
+        h("li", "", "Click your profile photo."),
+        h("li", "", "Click ", b("Update"), " ", icon("camera"), "."),
+        h("li", "", "Upload ", h("em", "", "any"), " image. The same file is fine."),
+        h("li", "", "Ignore the preview and click ", b("Save"), "."));
+      const keep = p(h("span", "muted small", "Keep the side panel open until you've saved."));
+      const go = h("div", "actions", button("Open my LinkedIn profile", "external", goToProfile));
+      if (!s) return [how, go, keep];
+      if (failed(s.putStatus)) return [how, callout("bad", "LinkedIn rejected the upload", `HTTP ${s.putStatus || "error"}. Choose a GIF or PNG under 5 MB in the side panel and try again.`)];
+      if (failed(s.saveStatus)) return [how, callout("bad", "LinkedIn couldn't save it", `HTTP ${s.saveStatus || "error"}. Choose your file again in the side panel and retry.`)];
       if (s.putStatus != null) return [how, callout("info", "Uploaded", "Click Save on LinkedIn to finish.")];
       return [how, callout("info", "Uploading your file…", "Keep the LinkedIn tab open.", true)];
     },
@@ -179,12 +177,12 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) { ch
 browser.tabs.onUpdated.addListener((_id, info) => { if (info.url || info.status === "complete") checkProfile(); });
 browser.tabs.onRemoved.addListener(() => checkProfile());
 
-const KEYS = ["liPanelOpen", "liPanelSeen", "liPicked", "liArmed", "liSwap"] as const;
+const KEYS = ["liPanelOpen", "liPanelSeen", "liPicked", "liPending", "liSwap"] as const;
 const apply = (s: Record<string, any>) => {
   if ("liPanelOpen" in s) state.panelOpen = !!s.liPanelOpen;
   if ("liPanelSeen" in s) state.panelSeen = !!s.liPanelSeen;
   if ("liPicked" in s) state.picked = s.liPicked ?? null;
-  if ("liArmed" in s) state.armed = !!s.liArmed;
+  if ("liPending" in s) state.pending = !!s.liPending;
   if ("liSwap" in s) state.swap = s.liSwap ?? null;
   render();
 };

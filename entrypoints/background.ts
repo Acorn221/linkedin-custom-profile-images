@@ -1,9 +1,11 @@
 // Background service worker:
-//  - opens the welcome guide on install
-//  - mirrors swap progress to storage.session for the side panel
-//  - broadcasts arm/disarm from the side panel to every LinkedIn frame
+//  - opens the setup guide on install
+//  - holds the pending file (chosen in the side panel) and hands it to every
+//    LinkedIn frame, including tabs that load later; clears it once used or
+//    when the side panel closes
+//  - mirrors upload progress to storage.session for the panel and guide
 //  - (dev builds only) streams logs to the local recon.log sink
-import { LI_MATCH, PANEL_PORT, type SwapProgress } from "@/utils/shared";
+import { LI_MATCH, PANEL_PORT, type Pending, type SwapProgress } from "@/utils/shared";
 
 const WS_URL = "ws://127.0.0.1:8973";
 
@@ -42,10 +44,13 @@ export default defineBackground(() => {
     if (ws?.readyState === WebSocket.OPEN) flush(); else connect();
   };
 
-  // ---- state for the side panel ----------------------------------------------
-  const setArmed = (armed: boolean) => browser.storage.session.set({ liArmed: armed }).catch(() => {});
-  const getSwap = async () => (await browser.storage.session.get("liSwap")).liSwap as SwapProgress | undefined;
-  const setSwap = (liSwap: SwapProgress | null) => browser.storage.session.set({ liSwap }).catch(() => {});
+  // ---- session state -----------------------------------------------------------
+  // Kept in storage.session (not memory) because the service worker can be
+  // stopped at any time; session storage survives that but not a browser restart.
+  const session = browser.storage.session;
+  const getPending = async () => ((await session.get("liPending")).liPending as Pending | undefined) ?? null;
+  const getSwap = async () => ((await session.get("liSwap")).liSwap as SwapProgress | undefined) ?? null;
+  const setSwap = (liSwap: SwapProgress | null) => session.set({ liSwap }).catch(() => {});
 
   // ---- tabs --------------------------------------------------------------------
   const linkedinTabIds = async () =>
@@ -57,22 +62,43 @@ export default defineBackground(() => {
     try {
       await browser.tabs.sendMessage(tabId, payload);
     } catch {
-      await browser.scripting.executeScript({
-        target: { tabId, allFrames: true },
-        files: ["/content-scripts/content.js"],
-      });
+      await browser.scripting.executeScript({ target: { tabId, allFrames: true }, files: ["/content-scripts/content.js"] });
       await browser.tabs.sendMessage(tabId, payload);
       ship("cap", `re-injected content script into stale tab ${tabId}`);
     }
   };
 
-  setArmed(false);
+  const armPayload = (p: Pending | null) =>
+    p ? { __liReconArm: true, fileB64: p.b64, ct: p.ct } : { __liReconDisarm: true };
 
-  // The side panel holds a port open while it's showing; the setup guide watches `liPanelOpen`.
+  // Broadcast to EVERY frame of EVERY LinkedIn tab: the upload can fire in any
+  // tab/frame, and swap state is per-frame. It's one-shot, so only the frame
+  // that actually does the display upload uses it.
+  const broadcast = async (p: Pending | null) => {
+    const ids = await linkedinTabIds();
+    const results = await Promise.allSettled(ids.map((id) => sendToTab(id, armPayload(p))));
+    ship("cap", `${p ? "arm" : "disarm"} → ${results.filter((r) => r.status === "fulfilled").length}/${ids.length} LinkedIn tab(s)`);
+  };
+
+  const setPending = async (p: Pending | null) => {
+    await session.set({ liPending: p });
+    if (p) await setSwap(null); // a new file starts a fresh attempt
+    await broadcast(p);
+  };
+
+  // Start each browser session clean.
+  session.set({ liPending: null }).catch(() => {});
+
+  // ---- side panel lifetime -------------------------------------------------------
+  // The panel holds a port open while it's showing. Closing it clears the pending
+  // file, so a swap can never be left waiting unnoticed.
   browser.runtime.onConnect.addListener((port) => {
     if (port.name !== PANEL_PORT) return;
-    browser.storage.session.set({ liPanelOpen: true, liPanelSeen: true }).catch(() => {});
-    port.onDisconnect.addListener(() => browser.storage.session.set({ liPanelOpen: false }).catch(() => {}));
+    session.set({ liPanelOpen: true, liPanelSeen: true }).catch(() => {});
+    port.onDisconnect.addListener(async () => {
+      session.set({ liPanelOpen: false }).catch(() => {});
+      if (await getPending()) setPending(null);
+    });
   });
 
   // ---- message router ----------------------------------------------------------
@@ -84,29 +110,17 @@ export default defineBackground(() => {
           ship("cap", `captured ${String(msg.capKind).toUpperCase()}`);
           break;
         case "armed":
-          setArmed(!!msg.armed);
-          ship("cap", `swap ${msg.armed ? "ARMED" : "disarmed"}`);
+          ship("cap", `frame ${msg.armed ? "armed" : "disarmed"}`);
           break;
-        case "swapped": {
-          // A frame consumed the swap. Disarm every sibling frame/tab still
-          // holding the (now stale) buffer.
-          setArmed(false);
-
-  // The side panel holds a port open while it's showing; the setup guide watches `liPanelOpen`.
-  browser.runtime.onConnect.addListener((port) => {
-    if (port.name !== PANEL_PORT) return;
-    browser.storage.session.set({ liPanelOpen: true, liPanelSeen: true }).catch(() => {});
-    port.onDisconnect.addListener(() => browser.storage.session.set({ liPanelOpen: false }).catch(() => {}));
-  });
-          setSwap({ at: Date.now() });
-          for (const id of await linkedinTabIds()) {
-            browser.tabs.sendMessage(id, { __liReconDisarm: true }).catch(() => {});
-          }
-          ship("cap", "swap consumed → cleared all armed frames");
+        case "swapped":
+          // One frame used the file: clear it everywhere and start tracking the result.
+          await session.set({ liPending: null });
+          await setSwap({ at: Date.now() });
+          await broadcast(null);
+          ship("cap", "swap used → cleared pending file");
           break;
-        }
         case "result": {
-          // HTTP status of the upload PUT / save after a swap → panel progress
+          // HTTP status of the upload / save after a swap → panel + guide progress
           const swap = await getSwap();
           if (!swap) break;
           if (msg.capKind === "put" && swap.putStatus == null) setSwap({ ...swap, putStatus: msg.status });
@@ -119,20 +133,15 @@ export default defineBackground(() => {
       return;
     }
 
-    // side panel arms/disarms the live body-swap. Broadcast to EVERY frame of
-    // EVERY LinkedIn tab: the upload PUT can fire in any tab/frame, and swap
-    // state is per-frame. It's one-shot, so only the frame that actually does
-    // the display PUT consumes it.
-    if (msg?.__liReconCmd === "arm" || msg?.__liReconCmd === "disarm") {
-      const ids = await linkedinTabIds();
-      if (!ids.length) return { ok: false, error: "Open LinkedIn in a tab first." };
-      const arm = msg.__liReconCmd === "arm";
-      if (arm) setSwap(null);
-      const payload = arm ? { __liReconArm: true, fileB64: msg.fileB64, ct: msg.ct } : { __liReconDisarm: true };
-      const results = await Promise.allSettled(ids.map((id) => sendToTab(id, payload)));
-      const delivered = results.filter((r) => r.status === "fulfilled").length;
-      if (!delivered) return { ok: false, error: "Couldn't reach your LinkedIn tab. Reload it and try again." };
-      ship("cap", `${msg.__liReconCmd} broadcast to ${delivered}/${ids.length} LinkedIn tab(s)`);
+    // a LinkedIn frame just loaded: hand it the pending file, if any
+    if (msg?.__liReconCmd === "hello") {
+      const p = await getPending();
+      return p ? armPayload(p) : null;
+    }
+
+    // side panel: use this file for the next upload (or clear it)
+    if (msg?.__liReconCmd === "setPending") {
+      await setPending(msg.pending ?? null);
       return { ok: true };
     }
   });

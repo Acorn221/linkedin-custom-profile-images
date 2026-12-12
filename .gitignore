@@ -16,3 +16,5 @@ validate.js
 
 # os
 .DS_Store
+
+key.pem

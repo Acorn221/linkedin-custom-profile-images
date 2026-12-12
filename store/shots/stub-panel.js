@@ -1,10 +1,21 @@
 // Fake extension APIs so the built side panel renders outside Chrome's extension runtime.
-// Query: ?armed  ?done  ?notab  ?file=<name in /examples/>
+// Query: ?done  ?notab  ?file=<name in /examples/> (a picked file becomes pending)
 const q = new URLSearchParams(location.search);
-const session = { liArmed: q.has("armed"), liArmedName: "me-waving.gif", liSwap: q.has("done") ? { at: 1, putStatus: 201, saveStatus: 200 } : null };
-const ev = { addListener() {} };
+const session = { liPending: null, liSwap: q.has("done") ? { at: 1, putStatus: 201, saveStatus: 200 } : null };
+const listeners = [];
+const ev = { addListener(f) { listeners.push(f); } };
 window.chrome = {
-  runtime: { id: "x", getURL: (p) => p, sendMessage: async () => ({ ok: true }), connect: () => ({}) },
+  runtime: {
+    id: "x", getURL: (p) => p, connect: () => ({}),
+    // mimic the background: setPending → liPending changes
+    sendMessage: async (m) => {
+      if (m.__liReconCmd === "setPending") {
+        session.liPending = m.pending;
+        listeners.forEach((f) => f({ liPending: { newValue: m.pending } }, "session"));
+      }
+      return { ok: true };
+    },
+  },
   storage: { session: { get: async () => session, set: async () => {} }, onChanged: ev },
   tabs: { query: async () => (q.has("notab") ? [] : [{ id: 1 }]), onUpdated: ev, onRemoved: ev, create() {}, update() {} },
 };

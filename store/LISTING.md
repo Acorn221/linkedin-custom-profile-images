@@ -23,8 +23,7 @@ Animated Avatar lets you use an animated GIF as your LinkedIn profile photo: a w
 
 GET STARTED
 1. Choose your GIF in the side panel.
-2. Click "Get ready".
-3. Change your photo on LinkedIn like you always do.
+2. Change your photo on LinkedIn like you always do.
 
 USE AT YOUR OWN RISK
 This works by changing LinkedIn's upload as it happens, which LinkedIn's User Agreement may not allow. LinkedIn could remove your photo, or restrict or ban your account. The extension is provided as is, with no warranty, and its authors aren't liable for anything that happens to your LinkedIn account or anything else.
@@ -37,7 +36,7 @@ Lets the user replace the image LinkedIn uploads for their own profile photo or 
 ## Permission justifications
 - **Host access, linkedin.com**: needed to see LinkedIn's profile photo/banner upload request and swap in the user's chosen file. No other sites are accessed.
 - **scripting**: re-attaches the upload hook to LinkedIn tabs that were already open when the extension was installed or updated, so users don't have to reload them.
-- **sidePanel**: the extension's whole UI (choose file, get ready, progress) lives in the side panel.
+- **sidePanel**: the extension's whole UI (choose file, progress) lives in the side panel.
 - **storage**: keeps the "waiting for upload" and progress state in session storage while the side panel is closed. Nothing is stored long-term.
 - **Remote code**: none. All code ships in the package.
 

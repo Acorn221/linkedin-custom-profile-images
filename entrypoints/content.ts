@@ -19,14 +19,18 @@ export default defineContentScript({
     });
 
     // background → main world
-    browser.runtime.onMessage.addListener((msg: any) => {
+    const toPage = (msg: any) => {
       if (msg?.__liReconArm === true) {
         window.postMessage({ __liReconArm: true, fileB64: msg.fileB64, ct: msg.ct }, "*");
       } else if (msg?.__liReconDisarm === true) {
         window.postMessage({ __liReconDisarm: true }, "*");
       }
-    });
+    };
+    browser.runtime.onMessage.addListener(toPage);
 
     await injectScript("/injected.js", { keepInDom: true });
+
+    // hook is live: pick up a file chosen before this page loaded
+    try { toPage(await browser.runtime.sendMessage({ __liReconCmd: "hello" })); } catch {}
   },
 });

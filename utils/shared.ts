@@ -20,3 +20,6 @@ export const PANEL_PORT = "sidepanel";
 
 /** URL pattern of LinkedIn profile pages. */
 export const LI_PROFILE_MATCH = "*://*.linkedin.com/in/*";
+
+/** File waiting to be used for the next upload, mirrored to storage.session as `liPending`. */
+export type Pending = { b64: string; ct: string; name: string };

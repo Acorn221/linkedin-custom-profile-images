@@ -4,7 +4,7 @@
 
 LinkedIn flattens your profile photo *and background banner* in the browser before they're ever sent: the crop tool rasterises everything to a static PNG. This extension intercepts the actual upload request and swaps your own bytes in at the network layer, *after* the client-side checks and *before* it reaches the server. LinkedIn's own pipeline does the rest.
 
-Both the profile photo and the banner use the same three-step upload, so one armed swap works for either. The hook just replaces the next **display** upload, whichever it is.
+Both the profile photo and the banner use the same three-step upload, so one swap works for either. The hook just replaces the next **display** upload, whichever it is.
 
 Turns out the server-side transcoder happily keeps animated GIFs animated and HDR PNGs HDR. So it works. 🟢
 
@@ -36,7 +36,7 @@ Changing your **banner** is the exact same shape, with `Background` variants:
 
 Every restriction — the STILLIMAGE tag, the mime check, the `<canvas>` that flattens
 animation — lives in **step 0–1, in your browser**. The extension hooks the page's
-`XMLHttpRequest`/`fetch`, and when armed, **replaces the body of the upload PUT** with
+`XMLHttpRequest`/`fetch`, and when you've chosen a file, **replaces the body of the upload PUT** with
 your file. LinkedIn sees a normal, authorized upload; its server-side re-encode (libvips)
 is the only thing that actually gets a vote.
 
@@ -104,15 +104,14 @@ logging and no loopback permission.
 
 ## Usage
 
-On first install a setup guide opens. It walks you through each step below and ticks them off as you go: pin, open the panel, open your profile, choose an image, get ready, change your photo. You can reopen it from **Guide** in the side panel.
+On first install a setup guide opens. It walks you through each step below and ticks them off as you go: pin, open the panel, open your profile, choose an image, change your photo. You can reopen it from **Guide** in the side panel.
 
 1. Click the extension's toolbar icon to open the side panel.
-2. **Choose your image**: a GIF or PNG. The panel sniffs the real format and tells you what will survive (animation, HDR, shape, size).
-3. Click **Get ready**.
-4. Change your LinkedIn **photo or banner** the normal way: upload any image, then click **Save**.
+2. **Choose your image**: a GIF or PNG. The panel sniffs the real format and tells you what will survive (animation, HDR, shape, size). Choosing a usable file makes your next LinkedIn upload use it.
+3. On LinkedIn, click your profile photo → **Update** (camera icon) → upload any image → ignore the preview and click **Save**.
    The upload is swapped to your file, and the panel shows the upload/save result.
-   (One "Get ready" = one swap, photo or banner, whichever upload fires next.)
-5. Click **Reload profile**. Done.
+   (One file = one swap, photo or banner, whichever upload fires next. Closing the panel cancels it.)
+4. Click **See my profile**. Done.
 
 LinkedIn's crop/zoom/filters don't apply to your file, so crop it first: square for a photo, 1584×396 for a banner.
 
@@ -139,7 +138,7 @@ Pick one in step 2 above and watch it come out the other side animated / glowing
 | `entrypoints/injected.ts` | main world | hooks `fetch`/`XHR`, captures the flow, **swaps the upload body** |
 | `entrypoints/content.ts` | isolated | bridges page ↔ background via `postMessage` / runtime messaging |
 | `entrypoints/background.ts` | service worker | routes commands, owns the log WebSocket (CSP/CORS-exempt) |
-| `entrypoints/sidepanel/` | extension page | the UI (pick + check file, arm, progress) |
+| `entrypoints/sidepanel/` | extension page | the UI (pick + check file, progress) |
 | `entrypoints/welcome/` | extension page | live setup guide, opened on install; each step completes from real state |
 | `assets/ui.css` | shared | design system: tokens, icons, components for every extension page |
 | `assets/icon*.svg` | source | logo masters; `assets/render-icons.sh` regenerates `public/icon/*.png` |

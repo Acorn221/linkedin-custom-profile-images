@@ -3,7 +3,7 @@
   .head { position: absolute; left: 0; right: 0; top: 80px; text-align: center; }
   .head h1 { margin: 0; font-size: 56px; font-weight: 800; letter-spacing: -.03em; }
   .head p { margin: 16px 0 0; font-size: 24px; color: #6b6774; }
-  .row { position: absolute; left: 80px; right: 80px; top: 290px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  .row { position: absolute; left: 80px; right: 80px; top: 290px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 32px; max-width: 900px; margin: 0 auto; }
   .s { background: #fff; border: 1px solid #e7e4ea; border-radius: 22px; padding: 30px; height: 400px; display: grid; grid-template-rows: auto auto 1fr; gap: 22px; box-shadow: 0 20px 50px rgb(80 30 10 / .10); }
   .s.hot { border-color: #d4401a; }
   .num { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; font-weight: 800; background: #d4401a; color: #fff; }
@@ -22,19 +22,15 @@
   .mini b { display: block; font-size: 22px; } .mini span { font-size: 16px; color: #6b6774; }
   .live { font-size: 18px; padding: 14px 16px; } .live .icon { width: 20px; height: 20px; } .live .callout-title { font-size: 18px; }
 </style></head><body>
-  <div class="head"><h1>Live in under a minute</h1><p>No editing, no apps. Just three clicks.</p></div>
+  <div class="head"><h1>Live in under a minute</h1><p>No editing, no apps. Pick a GIF and change your photo like you always do.</p></div>
   <div class="row">
     <div class="s"><span class="num">1</span><h2>Pick your GIF</h2>
       <div class="demo">
         <div class="file"><img src="me-waving.gif" alt=""><div><b>me-waving.gif</b><span>Animated GIF</span></div></div>
         <div class="ok"><span class="icon i-check"></span>Stays animated</div>
+        <div class="wait"><span class="dot"></span>Your next upload will use it</div>
       </div></div>
-    <div class="s hot"><span class="num">2</span><h2>Click Get ready</h2>
-      <div class="demo">
-        <button class="btn btn-primary go">Get ready</button>
-        <div class="wait"><span class="dot"></span>Waiting for your upload…</div>
-      </div></div>
-    <div class="s"><span class="num">3</span><h2>Save your photo</h2>
+    <div class="s"><span class="num">2</span><h2>Change your photo as usual</h2>
       <div class="demo">
         <div class="mini"><div class="ava"><span class="r"></span><img src="me-waving.gif" alt=""></div><div><b>Alex Morgan</b><span>Product designer</span></div></div>
         <div class="callout callout-ok live"><span class="icon i-check"></span><div class="callout-title">Your new photo is live</div></div>

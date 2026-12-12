@@ -26,6 +26,9 @@
 
       .waiting { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s3); font-size: var(--text-sm); font-weight: 600; }
       .step-body.flush { padding-left: 0; }
+      .remove { margin: var(--s2) 0 0 calc(-1 * var(--s3)); }
+      .go-profile { margin-top: var(--s3); }
+      .keep { margin-top: var(--s3); font-size: var(--text-xs); color: var(--muted); }
       .advanced { margin-top: var(--s2); font-size: var(--text-sm); color: var(--muted); }
       .advanced .field { margin-top: var(--s2); color: var(--fg); }
       footer { margin-top: var(--s5); font-size: var(--text-xs); color: var(--muted); }
@@ -48,7 +51,7 @@
         <span class="icon i-alert"></span>
         <div>
           <div class="callout-title">Open LinkedIn to get started</div>
-          <button id="openProfile" class="btn btn-sm"><span class="icon i-external"></span>Open my profile</button>
+          <button id="openProfile" class="btn btn-sm"><span class="icon i-external"></span>Open my LinkedIn profile</button>
         </div>
       </div>
 
@@ -65,26 +68,23 @@
             </span>
           </button>
           <ul id="checks" class="checks"></ul>
+          <button id="remove" class="btn btn-ghost btn-sm remove" hidden><span class="icon i-x"></span>Remove</button>
           <input id="file" type="file" accept="image/gif,image/png,image/jpeg,.gif,.png,.jpg,.jpeg" hidden />
         </div>
       </section>
 
       <section class="card step" id="s2">
-        <div class="step-head"><span class="step-num"><span>2</span></span><h2 class="step-title">Get ready</h2></div>
-        <div class="step-body flush">
-          <div id="waiting" class="waiting" hidden><span class="dot dot-pulse"></span><span id="waitingText">Waiting for your upload…</span></div>
-          <button id="arm" class="btn btn-primary btn-lg btn-block" disabled>Get ready</button>
-        </div>
-      </section>
-
-      <section class="card step" id="s3">
-        <div class="step-head"><span class="step-num"><span>3</span></span><h2 class="step-title">Change your photo on LinkedIn</h2></div>
+        <div class="step-head"><span class="step-num"><span>2</span></span><h2 class="step-title">Change your photo on LinkedIn</h2></div>
         <div class="step-body">
+          <div id="waiting" class="waiting" hidden><span class="dot dot-pulse"></span><span id="waitingText">Your next upload will use your file</span></div>
           <ol class="how">
-            <li>On your profile, click your photo (or the banner's edit pencil).</li>
-            <li>Upload <em>any</em> image. Using the same file is fine.</li>
-            <li>Click <b>Save</b>. Your file is swapped in as it uploads.</li>
+            <li>Click your profile photo.</li>
+            <li>Click <b>Update</b> <span class="icon i-camera" aria-label="camera icon"></span>.</li>
+            <li>Upload <em>any</em> image. The same file is fine.</li>
+            <li>Ignore the preview and click <b>Save</b>.</li>
           </ol>
+          <a id="goProfile" class="btn btn-sm go-profile" href="https://www.linkedin.com/in/me/" target="_blank"><span class="icon i-external"></span>Open my LinkedIn profile</a>
+          <p id="keepOpen" class="keep" hidden>Keep this panel open until you've saved.</p>
         </div>
       </section>
     </div>
