@@ -6,6 +6,7 @@ stats.html
 
 # runtime logs — CONTAIN SESSION TOKENS (csrf, profileId, upload tokens). never commit.
 recon.log
+recon.log.*
 *.log
 
 # captured LinkedIn requests — CONTAIN AUTH DATA. never commit.

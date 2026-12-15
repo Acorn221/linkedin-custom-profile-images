@@ -60,6 +60,7 @@
 - Format sniffing: the panel identifies the real bytes and predicts what LinkedIn will keep
 - Live setup guide on install that ticks off each step from real state
 - **Declared MIME** override in the panel, to send one format under another's label
+- Arm acknowledgement, a 15-minute expiry and one automatic retry on transient upload failures
 - Store listing localized into 43 locales
 - No remote code, no analytics, no loopback permission in store builds
 
@@ -84,6 +85,14 @@ Changing your **banner** has the same shape, with `Background` variants:
 `classify()` maps both onto the same validate/put/save slots, so the swap logic is shared.
 
 Every restriction (the `STILLIMAGE` tag, the MIME check, the `<canvas>` that flattens animation) lives in steps 0–1, **in your browser**. The extension replaces the body of step 2 with your file. LinkedIn's server-side re-encode (libvips) is the only thing that gets a vote.
+
+### Reliability
+
+- The page hook is a **MAIN-world content script**, so Chrome installs it before LinkedIn's app can capture the native `fetch`/`XHR`.
+- Arming waits for the page hook to acknowledge the bytes. A tab with a dead hook is re-injected, then retried once.
+- Every arm carries an ID, expires after **15 minutes**, and is one-shot. A late acknowledgement from an older arm cannot clear a newer one.
+- A network error, `408`, `429` or `5xx` re-arms the same bytes **once** inside a 60-second window. Terminal responses such as `400`/`413` clear the swap and surface the reason in the panel.
+- Captured headers and URLs are redacted before they reach the dev log. The console replay API is **dev-only**; store builds do not expose it.
 
 ## What survives the server re-encode
 
@@ -164,7 +173,7 @@ Store listing copy, permission justifications and the asset checklist are in [`s
 
 ### Dev log sink
 
-Dev builds stream a live log of every captured and swapped request to `recon.log`. `pnpm dev` starts the sink for you, and `pnpm logs` runs it on its own. Look for `SWAPPED … → PUT 201 → SAVE 200`.
+Dev builds stream a live log of every captured and swapped request to `recon.log`. `pnpm dev` starts the sink for you, and `pnpm logs` runs it on its own. The sink binds `127.0.0.1` only, writes `recon.log` with `0600` permissions and rotates to `recon.log.1` at 10 MB. Look for `SWAPPED … → PUT 201 → SAVE 200`.
 
 > [!CAUTION]
 > `recon.log` contains session tokens (CSRF, profile ID, upload tokens). It's git-ignored. Never commit or share it. Store builds have no logging and no loopback permission.
@@ -175,11 +184,12 @@ The request hook must run in the page's **main world** to see LinkedIn's real `f
 
 ```
 entrypoints/
-  injected.ts          main world: hooks fetch/XHR, captures the flow, swaps the upload body
-  content.ts           isolated world: bridges page ↔ background
+  injected.content.ts  MAIN world: hooks fetch/XHR, captures the flow, swaps the upload body
+  content.ts           isolated world: bridges page ↔ background, acknowledges arms
   background.ts        service worker: routes commands, owns the dev log WebSocket
   sidepanel/           the UI: pick and check a file, show progress
   welcome/             setup guide opened on install
+utils/protocol.ts      shared limits, wire tags, base64, redaction and sanitizers
 utils/sniff.ts         identifies the real image format and predicts what survives
 assets/ui.css          design system: tokens, icons, components for every page
 assets/icon*.svg       logo masters; render-icons.sh regenerates public/icon/*.png
