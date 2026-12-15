@@ -3,7 +3,8 @@ import { startLogServer } from "./log-server.mjs";
 
 let logServer: Awaited<ReturnType<typeof startLogServer>> = null;
 
-// injected.js runs in the MAIN world so it can hook the page's real fetch/XHR.
+// The page hook is a MAIN-world content script (entrypoints/injected.content.ts),
+// so Chrome installs it before the page can capture the native fetch/XHR.
 export default defineConfig({
   manifest: ({ mode }) => ({
     // Store name + summary per locale, from public/_locales (see store/LISTING.md, "Search").
@@ -11,6 +12,8 @@ export default defineConfig({
     name: "__MSG_extName__",
     short_name: "Animated Avatar",
     description: "__MSG_extDescription__",
+    // MAIN-world content scripts need Chrome 111; the side panel API needs 114.
+    minimum_chrome_version: "114",
     permissions: ["storage", "sidePanel", "scripting"],
     action: { default_title: "Animated Avatar for LinkedIn" },
     side_panel: { default_path: "sidepanel.html" },
@@ -18,9 +21,6 @@ export default defineConfig({
       "*://*.linkedin.com/*",
       // dev only: lets the background SW reach the recon.log sink (log-server.mjs, :8973)
       ...(mode === "development" ? ["ws://127.0.0.1/*", "ws://localhost/*"] : []),
-    ],
-    web_accessible_resources: [
-      { resources: ["injected.js"], matches: ["*://*.linkedin.com/*"] },
     ],
   }),
   // don't auto-launch a browser on `wxt dev`; load .output/chrome-mv3-dev yourself

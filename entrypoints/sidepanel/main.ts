@@ -80,7 +80,9 @@ function render() {
   step(els.s1, ready ? "done" : "active");
   step(els.s2, ready ? "active" : "later");
 
-  els.waiting.hidden = els.keepOpen.hidden = !ready;
+  // A failed arm keeps the file selected but cannot deliver it; showing the
+  // "next upload will use…" promise next to the error would be misleading.
+  els.waiting.hidden = els.keepOpen.hidden = !ready || !!error;
   els.waitingText.textContent = `Your next upload will use ${pendingName ?? "your file"}`;
   els.remove.hidden = !file;
 
@@ -91,11 +93,13 @@ function render() {
 async function sync() {
   const pending: Pending | null = file && !file.blocked ? { b64: file.b64, ct: effectiveCT(), name: file.name } : null;
   try {
-    await browser.runtime.sendMessage({ __liReconCmd: "setPending", pending });
+    const res: any = await browser.runtime.sendMessage({ __liReconCmd: "setPending", pending });
+    if (res && res.ok === false) error = res.error || "Could not arm the file";
+    else error = null;
   } catch (e: any) {
     error = e?.message || String(e);
-    render();
   }
+  render();
 }
 
 function clearFile() {
